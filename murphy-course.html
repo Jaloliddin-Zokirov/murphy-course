@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>60 Kun — Grammatika Kursi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    --paper:#FAF6EC;
+    --paper-line:#E4D9C2;
+    --ink:#2B2A33;
+    --ink-soft:#6B6558;
+    --pen-red:#B8433A;
+    --pen-red-soft:#F3DEDB;
+    --sage:#4F7A5E;
+    --sage-soft:#DEEAE1;
+    --gold:#B8863A;
+    --gold-soft:#F1E4C8;
+    --card:#FFFFFF;
+    --locked:#EFE9DA;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    background-image:
+      linear-gradient(var(--paper-line) 1px, transparent 1px);
+    background-size: 100% 32px;
+    min-height:100vh;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:20px 20px 60px;}
+
+  /* HEADER */
+  header{
+    display:flex;justify-content:space-between;align-items:flex-end;
+    padding:10px 4px 18px;border-bottom:2px solid var(--ink);
+    margin-bottom:18px;flex-wrap:wrap;gap:14px;
+  }
+  header h1{
+    font-family:'Lora',serif;font-weight:700;font-size:28px;margin:0;
+    letter-spacing:-0.3px;
+  }
+  header .sub{font-size:13px;color:var(--ink-soft);margin-top:4px;font-family:'IBM Plex Mono',monospace;}
+  .stats{display:flex;gap:18px;align-items:center;}
+  .stat{text-align:center;}
+  .stat .num{font-family:'IBM Plex Mono',monospace;font-size:20px;font-weight:600;}
+  .stat .lbl{font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:var(--ink-soft);}
+
+  /* STREAK STRIP (signature element — commit-graph of 60 days) */
+  .strip{display:grid;grid-template-columns:repeat(30,1fr);gap:3px;margin:14px 4px 24px;}
+  .cell{
+    aspect-ratio:1;border-radius:3px;background:var(--locked);
+    border:1px solid var(--paper-line);cursor:pointer;position:relative;
+    transition:transform .12s ease;
+  }
+  .cell:hover{transform:scale(1.25);z-index:2;}
+  .cell.done{background:var(--sage);border-color:var(--sage);}
+  .cell.current{background:var(--gold);border-color:var(--gold);box-shadow:0 0 0 2px var(--gold-soft);}
+  .cell.locked{cursor:not-allowed;}
+  .cell .tip{
+    display:none;position:absolute;bottom:130%;left:50%;transform:translateX(-50%);
+    background:var(--ink);color:#fff;font-size:10px;padding:3px 6px;border-radius:4px;
+    white-space:nowrap;font-family:'IBM Plex Mono',monospace;z-index:3;
+  }
+  .cell:hover .tip{display:block;}
+
+  /* LAYOUT */
+  .layout{display:grid;grid-template-columns:260px 1fr;gap:24px;}
+  @media (max-width:820px){.layout{grid-template-columns:1fr;}}
+
+  .daylist{
+    background:var(--card);border:1px solid var(--paper-line);border-radius:10px;
+    max-height:640px;overflow-y:auto;padding:6px;
+  }
+  .day-item{
+    display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:7px;
+    cursor:pointer;font-size:13px;
+  }
+  .day-item:hover{background:var(--paper);}
+  .day-item.active{background:var(--gold-soft);}
+  .day-item .dnum{font-family:'IBM Plex Mono',monospace;font-weight:600;color:var(--ink-soft);width:34px;}
+  .day-item.locked{opacity:0.4;cursor:not-allowed;}
+  .day-item .dot{width:7px;height:7px;border-radius:50%;background:var(--locked);flex-shrink:0;}
+  .day-item.done .dot{background:var(--sage);}
+  .day-item.current .dot{background:var(--gold);}
+
+  .lesson{
+    background:var(--card);border:1px solid var(--paper-line);border-radius:10px;
+    padding:28px 32px;
+  }
+  .lesson h2{font-family:'Lora',serif;font-size:23px;margin:0 0 4px;}
+  .lesson .units-tag{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;color:#fff;background:var(--ink);
+    display:inline-block;padding:2px 8px;border-radius:20px;margin-bottom:14px;
+  }
+  .rule-block{
+    background:var(--paper);border-left:3px solid var(--gold);border-radius:0 8px 8px 0;
+    padding:14px 18px;margin:14px 0;font-size:14.5px;line-height:1.65;
+  }
+  .rule-block b{color:var(--ink);}
+  .rule-block .uz{color:var(--ink-soft);font-size:13px;}
+  .examples{margin:14px 0 22px;}
+  .examples .ex{
+    font-family:'IBM Plex Mono',monospace;font-size:13px;background:var(--sage-soft);
+    padding:8px 12px;border-radius:6px;margin-bottom:6px;
+  }
+  .section-title{
+    font-family:'Lora',serif;font-weight:600;font-size:16px;margin:26px 0 12px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .section-title::before{content:'';width:18px;height:2px;background:var(--pen-red);display:inline-block;}
+
+  .q{margin-bottom:14px;font-size:14.5px;}
+  .q .qtext{margin-bottom:6px;}
+  .q input[type=text]{
+    width:100%;max-width:420px;padding:8px 10px;border:1.5px solid var(--paper-line);
+    border-radius:6px;font-family:'IBM Plex Mono',monospace;font-size:13.5px;background:var(--paper);
+  }
+  .q input.correct{border-color:var(--sage);background:var(--sage-soft);}
+  .q input.wrong{border-color:var(--pen-red);background:var(--pen-red-soft);}
+  .q .fb{font-size:12.5px;margin-top:4px;font-family:'IBM Plex Mono',monospace;}
+  .q .fb.ok{color:var(--sage);}
+  .q .fb.no{color:var(--pen-red);}
+
+  textarea{
+    width:100%;min-height:80px;padding:10px 12px;border:1.5px solid var(--paper-line);
+    border-radius:6px;font-family:'Inter',sans-serif;font-size:14px;background:var(--paper);resize:vertical;
+  }
+
+  button{
+    font-family:'Inter',sans-serif;font-weight:600;font-size:13.5px;
+    background:var(--ink);color:#fff;border:none;padding:11px 20px;border-radius:7px;
+    cursor:pointer;margin-top:10px;
+  }
+  button:hover{opacity:0.88;}
+  button.secondary{background:transparent;color:var(--ink);border:1.5px solid var(--ink);}
+
+  .report{
+    margin-top:22px;background:var(--ink);color:#EDE8DA;border-radius:8px;padding:16px 18px;
+    font-family:'IBM Plex Mono',monospace;font-size:12.5px;white-space:pre-wrap;line-height:1.6;
+    display:none;
+  }
+  .report.show{display:block;}
+  .locked-msg{color:var(--ink-soft);font-size:14px;padding:30px;text-align:center;}
+
+  .idbox{
+    display:flex;gap:8px;align-items:center;font-size:12px;color:var(--ink-soft);
+    margin-bottom:12px;font-family:'IBM Plex Mono',monospace;flex-wrap:wrap;
+  }
+  .idbox code{background:var(--paper);padding:2px 6px;border-radius:4px;border:1px solid var(--paper-line);}
+  .idbox input{font-family:'IBM Plex Mono',monospace;font-size:12px;padding:4px 6px;border:1px solid var(--paper-line);border-radius:4px;}
+  .idbox button{padding:5px 10px;font-size:11px;margin:0;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="idbox" id="idbox"></div>
+
+  <header>
+    <div>
+      <h1>60 Kun — Essential Grammar</h1>
+      <div class="sub">Raymond Murphy asosida &middot; Unit 5 &rarr; 107</div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="num" id="statStreak">0</div><div class="lbl">Streak</div></div>
+      <div class="stat"><div class="num" id="statXP">0</div><div class="lbl">XP</div></div>
+      <div class="stat"><div class="num" id="statDone">0/60</div><div class="lbl">Kunlar</div></div>
+    </div>
+  </header>
+
+  <div class="strip" id="strip"></div>
+
+  <div class="layout">
+    <div class="daylist" id="daylist"></div>
+    <div class="lesson" id="lesson"><div class="locked-msg">Yuklanmoqda...</div></div>
+  </div>
+</div>
+
+<script>
+/* ---------- SUPABASE ---------- */
+const SUPABASE_URL = "https://ewdompywwbqlldorkygx.supabase.co";
+const SUPABASE_KEY = "sb_publishable_irbJc6-KD_YKIk41pOM-iA_bnWdziUz";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+/* ---------- USER IDENTITY ---------- */
+function genCode(){
+  return Array.from({length:8},()=> "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*32)]).join('');
+}
+let USER_KEY = localStorage.getItem('murphy_user_key');
+if(!USER_KEY){ USER_KEY = genCode(); localStorage.setItem('murphy_user_key', USER_KEY); }
+
+function renderIdBox(){
+  const box = document.getElementById('idbox');
+  box.innerHTML = `
+    <span>Sizning kodingiz:</span> <code id="myCode">${USER_KEY}</code>
+    <button onclick="copyCode()">Nusxalash</button>
+    <span style="margin-left:10px">Boshqa qurilmada davom ettirish:</span>
+    <input id="switchInput" placeholder="kodni kiriting" maxlength="8">
+    <button onclick="switchCode()">O'tish</button>
+  `;
+}
+function copyCode(){
+  navigator.clipboard.writeText(USER_KEY);
+  alert('Kod nusxalandi! Boshqa qurilmada shu kodni kiritib davom eting.');
+}
+function switchCode(){
+  const v = document.getElementById('switchInput').value.trim().toUpperCase();
+  if(v.length < 4){ alert('Kod juda qisqa.'); return; }
+  USER_KEY = v;
+  localStorage.setItem('murphy_user_key', USER_KEY);
+  location.reload();
+}
+
+/* ---------- COURSE SCHEDULE (all 60 days — titles for nav; full content only for days with `content`) ---------- */
+const SCHEDULE = [
+ {day:1, units:[5,6], title:"Present Simple: ijobiy / inkor"},
+ {day:2, units:[7,8], title:"Do you...? va Present Continuous bilan farqi"},
+ {day:3, units:[9,10], title:"Past Simple: ijobiy / inkor / savol"},
+ {day:4, units:[11], title:"was / were"},
+ {day:5, units:[12], title:"Past Continuous"},
+ {day:6, units:[13], title:"Past Continuous vs Past Simple"},
+ {day:7, units:[14,15], title:"have/has got, Present Perfect (1)"},
+ {day:8, units:[16,17], title:"Have you ever...?, How long have you...?"},
+ {day:9, units:[18,19], title:"for/since/ago, Present Perfect vs Past Simple"},
+ {day:10, units:[20], title:"Passive voice"},
+ {day:11, units:[21,22], title:"Kelasi zamon: present/going to"},
+ {day:12, units:[23,24], title:"will / shall"},
+ {day:13, units:[25], title:"can / could"},
+ {day:14, units:[26], title:"may / might"},
+ {day:15, units:[27], title:"must"},
+ {day:16, units:[28], title:"should"},
+ {day:17, units:[29], title:"have to"},
+ {day:18, units:[30], title:"Would you like...?"},
+ {day:19, units:[31], title:"there is / there are"},
+ {day:20, units:[32], title:"there was/were/will be"},
+ {day:21, units:[33,34], title:"it..., go/going, work/working"},
+ {day:22, units:[35,36], title:"be/have/do, Regular/irregular fe'llar"},
+ {day:23, units:[37,38], title:"Qisqa javoblar, so'roqlar"},
+ {day:24, units:[39,40], title:"too/either, Negativlar"},
+ {day:25, units:[41,42], title:"Savollar (1)-(2)"},
+ {day:26, units:[43,44], title:"Savollar (3), What/Which/How"},
+ {day:27, units:[45,46], title:"How long does it take?, Indirect savollar"},
+ {day:28, units:[47,48], title:"to.../-ing, want you to..."},
+ {day:29, units:[49,50], title:"Reported speech, maqsad (to...)"},
+ {day:30, units:[51,52], title:"get, go"},
+ {day:31, units:[53,54], title:"Olmoshlar: I/me/he/him, my/his"},
+ {day:32, units:[55,56], title:"Whose/mine, olmoshlar review"},
+ {day:33, units:[57,58], title:"myself/yourself, -'s egalik"},
+ {day:34, units:[59,60], title:"a/an, ko'plik otlar"},
+ {day:35, units:[61,62], title:"Countable / uncountable"},
+ {day:36, units:[63,64], title:"a/an vs the, the"},
+ {day:37, units:[65,66], title:"go home/to work, like music/hate exams"},
+ {day:38, units:[67,68], title:"the (joy nomlari), this/that/these/those"},
+ {day:39, units:[69,70], title:"one/ones, some/any"},
+ {day:40, units:[71,72], title:"not any/no/none, nobody/nothing"},
+ {day:41, units:[73,74], title:"some-/any-/no-, every/everybody"},
+ {day:42, units:[75,76], title:"all/most/some/none, both/either/neither"},
+ {day:43, units:[77,78], title:"a lot/much/many, (a) little/(a) few"},
+ {day:44, units:[79,80], title:"Sifatlar, ravishlar"},
+ {day:45, units:[81], title:"old / older"},
+ {day:46, units:[82], title:"older than / more expensive than"},
+ {day:47, units:[83], title:"not as ... as"},
+ {day:48, units:[84], title:"the oldest / most expensive"},
+ {day:49, units:[85,86], title:"enough, too"},
+ {day:50, units:[87,88], title:"So'z tartibi (1)-(2)"},
+ {day:51, units:[89,90], title:"still/yet, Give me it / Give it to me"},
+ {day:52, units:[91,92], title:"Vaqt predloglari, from-to/until/since/for"},
+ {day:53, units:[93,94], title:"before/after/during/while, in/at (joy 1)"},
+ {day:54, units:[95,96], title:"to/in/at (joy 2), on/under/behind"},
+ {day:55, units:[97,98], title:"up/over/through, at/by/with/without"},
+ {day:56, units:[99,100], title:"afraid of/on holiday, look at/listen to"},
+ {day:57, units:[101,102], title:"Phrasal verbs (1)-(2)"},
+ {day:58, units:[103,104], title:"and/but/or/so/because, When..."},
+ {day:59, units:[105], title:"If... (Conditional)"},
+ {day:60, units:[106,107], title:"Relative clauses: who/that/which, whose/where"},
+];
+
+/* ---------- FULL CONTENT: DAYS 1-7 ---------- */
+const CONTENT = {
+1:{
+  rule:`<b>Present Simple</b> — doimiy holatlar, odatlar, faktlar uchun ishlatiladi (masalan, dasturlashda <span class="uz">o'zgarmas konstantalar</span> kabi — har doim shunday).<br><br>
+  I / you / we / they <b>+ fe'l</b> (o'zgarishsiz)<br>
+  he / she / it <b>+ fe'l+s/es</b> (uchinchi shaxsda <b>-s</b> qo'shiladi — bu sizning eng ko'p xato qiladigan joyingiz!)<br><br>
+  <b>Inkor (negative):</b> don't / doesn't + fe'l (asosiy shaklda, -s siz)<br>
+  I don't like... / She doesn't like... (she does not like emas, <b>doesn't</b> — qisqartma ko'proq ishlatiladi)`,
+  examples:["I work in an office.","She works in a bank. (he/she/it + s!)","They don't like tea.","He doesn't play football."],
+  exercises:[
+    {type:'gap', q:"She ___ (like) coffee every morning.", a:["likes"]},
+    {type:'gap', q:"I ___ (not/like) loud music.", a:["don't like","do not like"]},
+    {type:'gap', q:"My brother ___ (work) in Tashkent.", a:["works"]},
+    {type:'gap', q:"We ___ (not/have) a car.", a:["don't have","do not have"]},
+    {type:'gap', q:"The shop ___ (open) at 9 every day.", a:["opens"]},
+    {type:'gap', q:"He ___ (not/speak) French.", a:["doesn't speak","does not speak"]},
+    {type:'gap', q:"They ___ (live) in London.", a:["live"]},
+    {type:'gap', q:"It ___ (rain) a lot in autumn here.", a:["rains"]},
+  ],
+  writing:"O'zingiz haqingizda 3 ta gap yozing: kuniga nima qilasiz (present simple, masalan: I wake up at..., I work..., I don't...)."
+},
+2:{
+  rule:`<b>Do you...?</b> savollar: Do/Does + subject + fe'l (asosiy shakl)<br>
+  Do you like tea? / Does she work here?<br><br>
+  <b>Present Simple vs Present Continuous:</b><br>
+  Present Simple — doimiy odat: <i>I play football every Sunday.</i><br>
+  Present Continuous (am/is/are + -ing) — hozir, aynan shu daqiqada bo'layotgan ish: <i>I am playing football now.</i><br>
+  <span class="uz">Farqi: biri doimiy odat, ikkinchisi hozirgi jarayon (dasturlashdagi cron job vs live process kabi)</span>`,
+  examples:["Do you speak English?","Does he live near here?","I am working right now.","She usually walks, but today she is driving."],
+  exercises:[
+    {type:'gap', q:"___ you like pizza? (savol tuzing)", a:["do you like"]},
+    {type:'gap', q:"___ she work on Sundays?", a:["does"]},
+    {type:'gap', q:"Look! It ___ (rain) now.", a:["is raining"]},
+    {type:'gap', q:"I usually ___ (go) to bed at 11, but tonight I ___ (go) earlier.", a:["go, am going","go, am going"]},
+    {type:'gap', q:"___ your parents live in Samarkand? (savol)", a:["do your parents live"]},
+    {type:'gap', q:"He is quiet because he ___ (think).", a:["is thinking"]},
+    {type:'gap', q:"Water ___ (boil) at 100 degrees.", a:["boils"]},
+    {type:'gap', q:"What ___ you ___ (do) at the moment?", a:["are, doing"]},
+  ],
+  writing:"Hozir aynan nima qilyapsiz (present continuous) va odatda nima qilasiz (present simple) haqida 2-3 gap yozing."
+},
+3:{
+  rule:`<b>Past Simple</b> — o'tgan, tugallangan harakat.<br>
+  Regular fe'llar: fe'l + <b>-ed</b> (worked, played, watched)<br>
+  Irregular fe'llar: alohida yodlanadi (go &rarr; went, see &rarr; saw, have &rarr; had)<br><br>
+  <b>Inkor/savol:</b> didn't + fe'l (asosiy shakl), Did...? + fe'l (asosiy shakl)<br>
+  <span class="uz">Muhim: didn't/did bilan fe'l hech qachon -ed olmaydi! (I didn't worked emas — I didn't work)</span>`,
+  examples:["I watched a film yesterday.","She went to Bukhara last month.","I didn't see him.","Did you call your mother?"],
+  exercises:[
+    {type:'gap', q:"I ___ (watch) TV last night.", a:["watched"]},
+    {type:'gap', q:"She ___ (go) to Samarkand last week.", a:["went"]},
+    {type:'gap', q:"We ___ (not/see) that film.", a:["didn't see","did not see"]},
+    {type:'gap', q:"___ you ___ (call) her yesterday? (savol)", a:["did you call"]},
+    {type:'gap', q:"He ___ (have) a meeting this morning.", a:["had"]},
+    {type:'gap', q:"They ___ (not/finish) the project.", a:["didn't finish","did not finish"]},
+    {type:'gap', q:"___ she ___ (come) to the party? (savol)", a:["did she come"]},
+    {type:'gap', q:"I ___ (buy) a new phone last month.", a:["bought"]},
+  ],
+  writing:"Kecha nima qilganingizni past simple bilan 3 ta gapda yozing."
+},
+4:{
+  rule:`<b>was / were</b> — 'to be' fe'lining o'tgan zamoni.<br>
+  I / he / she / it &rarr; <b>was</b><br>
+  we / you / they &rarr; <b>were</b><br><br>
+  Inkor: wasn't / weren't. Savol: Was...? / Were...?<br>
+  <i>I was tired. They weren't at home. Were you at work?</i>`,
+  examples:["I was at home yesterday.","They were happy.","She wasn't at the meeting.","Were you tired?"],
+  exercises:[
+    {type:'gap', q:"I ___ very tired last night.", a:["was"]},
+    {type:'gap', q:"They ___ (not) at the party.", a:["weren't","were not"]},
+    {type:'gap', q:"___ you at work yesterday? (savol)", a:["were"]},
+    {type:'gap', q:"The weather ___ nice yesterday.", a:["was"]},
+    {type:'gap', q:"We ___ students five years ago.", a:["were"]},
+    {type:'gap', q:"He ___ (not) happy about the news.", a:["wasn't","was not"]},
+    {type:'gap', q:"___ the shops open on Sunday? (savol)", a:["were"]},
+  ],
+  writing:"Bolaligingizda qanday bo'lganingiz haqida (was/were bilan) 2-3 gap yozing."
+},
+5:{
+  rule:`<b>Past Continuous</b> (was/were + -ing) — o'tmishda ma'lum bir vaqtda davom etayotgan harakat.<br>
+  <i>At 8 o'clock I was watching TV.</i> (8 da TV ko'rish jarayonida edim)<br>
+  <span class="uz">Bu — dasturlashdagi "async jarayon hali tugamagan edi" holatiga o'xshaydi: harakat boshlangan, lekin ma'lum vaqtda hali tugamagan.</span>`,
+  examples:["I was cooking dinner at 7pm.","They were playing football when it started to rain.","What were you doing at midnight?"],
+  exercises:[
+    {type:'gap', q:"I ___ (cook) dinner at 7 o'clock.", a:["was cooking"]},
+    {type:'gap', q:"They ___ (play) football at 5pm yesterday.", a:["were playing"]},
+    {type:'gap', q:"What ___ you ___ (do) at 10pm last night?", a:["were, doing"]},
+    {type:'gap', q:"She ___ (not/sleep) when I called.", a:["wasn't sleeping","was not sleeping"]},
+    {type:'gap', q:"We ___ (wait) for the bus for an hour.", a:["were waiting"]},
+    {type:'gap', q:"It ___ (rain) all morning.", a:["was raining"]},
+  ],
+  writing:"Kecha aynan shu vaqtda (masalan soat 21:00) nima qilayotganingizni yozing (Past Continuous)."
+},
+6:{
+  rule:`<b>Past Continuous vs Past Simple</b> — ikkalasi bir gapda birga kelganda:<br>
+  Uzoq davom etayotgan harakat (was/were+-ing) <b>ichida</b> to'satdan sodir bo'lgan qisqa harakat (past simple).<br>
+  <i>I was watching TV <b>when</b> the phone rang.</i> (uzoq: TV ko'rish, qisqa: telefon jiringlashi)<br>
+  <span class="uz">while — davomli harakat bilan; when — qisqa harakat bilan ko'proq ishlatiladi</span>`,
+  examples:["I was walking home when I saw an accident.","While she was cooking, the phone rang.","He broke his leg while he was skiing."],
+  exercises:[
+    {type:'gap', q:"I ___ (walk) home when I ___ (see) an accident.", a:["was walking, saw"]},
+    {type:'gap', q:"While she ___ (cook), the phone ___ (ring).", a:["was cooking, rang"]},
+    {type:'gap', q:"He ___ (break) his leg while he ___ (ski).", a:["broke, was skiing"]},
+    {type:'gap', q:"What ___ you ___ (do) when the accident ___ (happen)?", a:["were, doing, happened"]},
+    {type:'gap', q:"They ___ (watch) a film when the power ___ (go) out.", a:["were watching, went"]},
+  ],
+  writing:"Ikkita harakatni birlashtirib gap yozing: biri davomli (was/were+-ing), biri to'satdan (past simple)."
+},
+7:{
+  rule:`<b>have/has got</b> — egalik bildiradi (have = have got, ma'nosi bir xil, ingliz tilida ko'proq "have got" ishlatiladi).<br>
+  I/you/we/they <b>have got</b> — he/she/it <b>has got</b><br><br>
+  <b>Present Perfect (1)</b> — have/has + V3 (past participle) — o'tmishda sodir bo'lgan, lekin natijasi hozirga bog'liq harakat.<br>
+  <i>I have lost my keys.</i> (yo'qotdim, va hozir ham topa olmayapman — natija hozir muhim)<br>
+  <span class="uz">Farqi Past Simple'dan: Past Simple — aniq vaqt muhim (yesterday, in 2020), Present Perfect — natija/tajriba muhim, aniq vaqt aytilmaydi.</span>`,
+  examples:["I have got two brothers.","She has got a new car.","I have lost my keys.","They have finished the project."],
+  exercises:[
+    {type:'gap', q:"I ___ (have got) a sister.", a:["have got","have"]},
+    {type:'gap', q:"She ___ (have got) a new laptop.", a:["has got","has"]},
+    {type:'gap', q:"I ___ (lose) my keys! I can't find them.", a:["have lost"]},
+    {type:'gap', q:"They ___ (finish) the report already.", a:["have finished"]},
+    {type:'gap', q:"He ___ (not/have got) a car.", a:["hasn't got","has not got"]},
+    {type:'gap', q:"She ___ (break) her phone.", a:["has broken"]},
+    {type:'gap', q:"We ___ (already/eat).", a:["have already eaten"]},
+  ],
+  writing:"Hozirgacha nimalarga erishganingiz haqida (Present Perfect bilan, masalan: I have learned..., I have visited...) 2-3 gap yozing."
+}
+};
+
+/* ---------- STATE ---------- */
+let progress = {}; // {day: {completed, accuracy, xp}}
+let currentDay = 1;
+
+async function loadProgress(){
+  const {data, error} = await sb.from('progress').select('*').eq('user_key', USER_KEY);
+  if(error){ console.error(error); return; }
+  progress = {};
+  (data||[]).forEach(r=>{ progress[r.day_number] = r; });
+  renderAll();
+}
+
+function unlockedDay(){
+  let d = 1;
+  while(progress[d] && progress[d].completed && d < 60){ d++; }
+  return d;
+}
+
+function renderAll(){
+  const unlocked = unlockedDay();
+  currentDay = Math.min(currentDay, unlocked);
+  renderStats(unlocked);
+  renderStrip(unlocked);
+  renderDayList(unlocked);
+  openDay(currentDay);
+}
+
+function renderStats(unlocked){
+  const doneDays = Object.values(progress).filter(p=>p.completed).length;
+  const totalXP = Object.values(progress).reduce((s,p)=>s+(p.xp||0),0);
+  // streak: consecutive done days ending at most recent
+  let streak = 0;
+  for(let d=1; d<=60; d++){
+    if(progress[d] && progress[d].completed) streak++;
+    else if(d < unlocked) { /* keep counting */ }
+    else break;
+  }
+  document.getElementById('statStreak').textContent = streak;
+  document.getElementById('statXP').textContent = totalXP;
+  document.getElementById('statDone').textContent = doneDays + '/60';
+}
+
+function renderStrip(unlocked){
+  const strip = document.getElementById('strip');
+  strip.innerHTML = '';
+  for(let d=1; d<=60; d++){
+    const cell = document.createElement('div');
+    let cls = 'cell';
+    if(progress[d] && progress[d].completed) cls += ' done';
+    else if(d === unlocked) cls += ' current';
+    else if(d > unlocked) cls += ' locked';
+    cell.className = cls;
+    cell.innerHTML = `<span class="tip">Kun ${d}</span>`;
+    cell.onclick = ()=>{ if(d<=unlocked) openDay(d); };
+    strip.appendChild(cell);
+  }
+}
+
+function renderDayList(unlocked){
+  const list = document.getElementById('daylist');
+  list.innerHTML = '';
+  SCHEDULE.forEach(s=>{
+    const item = document.createElement('div');
+    let cls = 'day-item';
+    if(s.day === currentDay) cls += ' active';
+    if(progress[s.day] && progress[s.day].completed) cls += ' done';
+    else if(s.day === unlocked) cls += ' current';
+    else if(s.day > unlocked) cls += ' locked';
+    item.className = cls;
+    item.innerHTML = `<span class="dot"></span><span class="dnum">D${s.day}</span><span>${s.title}</span>`;
+    item.onclick = ()=>{ if(s.day <= unlocked) openDay(s.day); };
+    list.appendChild(item);
+  });
+}
+
+function openDay(dayNum){
+  currentDay = dayNum;
+  const unlocked = unlockedDay();
+  renderDayList(unlocked);
+  const meta = SCHEDULE.find(s=>s.day===dayNum);
+  const lesson = document.getElementById('lesson');
+  const c = CONTENT[dayNum];
+
+  if(dayNum > unlocked){
+    lesson.innerHTML = `<div class="locked-msg">🔒 Bu kun hali qulflangan. Avval oldingi kunlarni tugating.</div>`;
+    return;
+  }
+  if(!c){
+    lesson.innerHTML = `
+      <h2>Kun ${dayNum} — ${meta.title}</h2>
+      <div class="units-tag">Unit ${meta.units.join(', ')}</div>
+      <div class="locked-msg">Bu kunning to'liq kontenti hali tayyorlanmoqda — tez orada qo'shiladi.</div>
+    `;
+    return;
+  }
+
+  lesson.innerHTML = `
+    <h2>Kun ${dayNum} — ${meta.title}</h2>
+    <div class="units-tag">Unit ${meta.units.join(', ')}</div>
+    <div class="rule-block">${c.rule}</div>
+    <div class="examples">${c.examples.map(e=>`<div class="ex">${e}</div>`).join('')}</div>
+    <div class="section-title">Mashqlar</div>
+    <div id="qlist"></div>
+    <div class="section-title">Yozish topshirig'i</div>
+    <div style="font-size:14px;margin-bottom:8px;">${c.writing}</div>
+    <textarea id="writingArea" placeholder="Shu yerga yozing..."></textarea>
+    <br>
+    <button onclick="checkAnswers(${dayNum})">Tekshirish va yakunlash</button>
+    <button class="secondary" onclick="genReport(${dayNum})">Hisobotni ko'rsatish</button>
+    <div class="report" id="report"></div>
+  `;
+
+  const qlist = document.getElementById('qlist');
+  c.exercises.forEach((ex,i)=>{
+    const div = document.createElement('div');
+    div.className = 'q';
+    div.innerHTML = `<div class="qtext">${i+1}. ${ex.q}</div><input type="text" id="ans_${i}"><div class="fb" id="fb_${i}"></div>`;
+    qlist.appendChild(div);
+  });
+}
+
+function normalize(s){
+  return s.trim().toLowerCase().replace(/[.!?]+$/,'').replace(/\s+/g,' ');
+}
+
+async function checkAnswers(dayNum){
+  const c = CONTENT[dayNum];
+  let correct = 0;
+  const mistakes = [];
+  const answers = [];
+  c.exercises.forEach((ex,i)=>{
+    const input = document.getElementById('ans_'+i);
+    const fb = document.getElementById('fb_'+i);
+    const userVal = input.value;
+    answers.push(userVal);
+    const ok = ex.a.some(acc => normalize(acc) === normalize(userVal));
+    if(ok){
+      correct++;
+      input.className = 'correct';
+      fb.className = 'fb ok';
+      fb.textContent = '✓ To\'g\'ri';
+    } else {
+      input.className = 'wrong';
+      fb.className = 'fb no';
+      fb.textContent = `✗ To'g'ri javob: ${ex.a[0]}`;
+      mistakes.push({q: ex.q, your: userVal, correct: ex.a[0]});
+    }
+  });
+  const accuracy = Math.round((correct / c.exercises.length) * 100);
+  const writing = document.getElementById('writingArea').value;
+  const xpEarned = correct*5 + (accuracy>=80?20:0);
+
+  const {error} = await sb.from('progress').upsert({
+    user_key: USER_KEY,
+    day_number: dayNum,
+    unit_numbers: SCHEDULE.find(s=>s.day===dayNum).units,
+    completed: true,
+    accuracy: accuracy,
+    answers: {exercises: answers, writing: writing},
+    mistakes: mistakes,
+    xp: xpEarned,
+    updated_at: new Date().toISOString()
+  }, {onConflict:'user_key,day_number'});
+
+  if(error){ console.error(error); alert('Saqlashda xatolik: ' + error.message); }
+
+  await loadProgress();
+  currentDay = dayNum;
+  openDay(dayNum);
+  genReport(dayNum, {accuracy, mistakes, xpEarned, writing});
+}
+
+function genReport(dayNum, live){
+  const meta = SCHEDULE.find(s=>s.day===dayNum);
+  const p = progress[dayNum];
+  const acc = live ? live.accuracy : (p? p.accuracy : 0);
+  const mistakes = live ? live.mistakes : (p? p.mistakes : []);
+  const writing = live ? live.writing : (p && p.answers ? p.answers.writing : '');
+  let txt = `📋 KUN ${dayNum} HISOBOTI\nMavzu: ${meta.title} (Unit ${meta.units.join(', ')})\nAniqlik: ${acc}%\n\n`;
+  if(mistakes.length){
+    txt += `Xatolar:\n`;
+    mistakes.forEach(m=> txt += `- "${m.q}" → siz: "${m.your || '(bo\'sh)'}" | to'g'ri: "${m.correct}"\n`);
+  } else {
+    txt += `Xatolar yo'q! 🎉\n`;
+  }
+  txt += `\nYozish topshirig'i javobim:\n${writing || '(yozilmagan)'}`;
+  const box = document.getElementById('report');
+  box.textContent = txt;
+  box.className = 'report show';
+}
+
+/* ---------- INIT ---------- */
+renderIdBox();
+loadProgress();
+</script>
+</body>
+</html>
